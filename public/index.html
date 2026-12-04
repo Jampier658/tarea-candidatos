@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>SOLPERU - Votación</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #eef2f7; margin: 0; padding: 20px; }
+    .caja { max-width: 650px; margin: auto; background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+    h1, h2 { color: #0b2d4d; margin-top: 0; }
+    label { display: block; margin-top: 10px; font-weight: bold; }
+    input, select { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+    button { margin-top: 15px; background: #0b2d4d; color: white; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    button:hover { background: #16528a; }
+    #estado { margin-top: 10px; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #0b2d4d; color: white; }
+  </style>
+</head>
+<body>
+  <div class="caja">
+    <h1>Registro y Votación</h1>
+    <form id="formVoto">
+      <label>DNI</label>
+      <input type="text" id="dni" required />
+
+      <label>Nombre</label>
+      <input type="text" id="nombre" required />
+
+      <label>Apellido</label>
+      <input type="text" id="apellido" required />
+
+      <label>Fecha</label>
+      <input type="date" id="fecha" required />
+
+      <label>Candidato</label>
+      <select id="candidato" required></select>
+
+      <button type="submit">Registrar y Votar</button>
+      <p id="estado"></p>
+    </form>
+  </div>
+
+  <div class="caja">
+    <h2>Historial de Sufragios</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Votante</th>
+          <th>DNI</th>
+          <th>Candidato</th>
+          <th>Fecha</th>
+        </tr>
+      </thead>
+      <tbody id="tablaHistorial"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const fechaInput = document.getElementById('fecha');
+    fechaInput.value = new Date().toISOString().slice(0, 10);
+
+    async function cargarCandidatos() {
+      const res = await fetch('/api/votacion/candidatos');
+      const datos = await res.json();
+      const lista = Array.isArray(datos) ? datos : (datos.candidatos || []);
+      document.getElementById('candidato').innerHTML = lista
+        .map(c => `<option value="${c.id}">${c.nombres} ${c.apellidos}</option>`)
+        .join('');
+    }
+
+    async function cargarHistorial() {
+      const res = await fetch('/api/votacion/sufragios');
+      if (!res.ok) return;
+      const datos = await res.json();
+      const filas = Array.isArray(datos) ? datos : (datos.sufragios || []);
+      document.getElementById('tablaHistorial').innerHTML = filas
+        .map(v => `
+          <tr>
+            <td>${v.id}</td>
+            <td>${v.votante || (v.nombres + ' ' + v.apellidos)}</td>
+            <td>${v.dni || ''}</td>
+            <td>${v.candidato || v.candidato_id}</td>
+            <td>${(v.fecha || '').toString().slice(0, 10)}</td>
+          </tr>
+        `).join('');
+    }
+
+    document.getElementById('formVoto').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const estado = document.getElementById('estado');
+      estado.textContent = 'Guardando...';
+
+      const res = await fetch('/api/votacion/sufragios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          dni: document.getElementById('dni').value.trim(),
+          nombre: document.getElementById('nombre').value.trim(),
+          apellido: document.getElementById('apellido').value.trim(),
+          fecha: fechaInput.value,
+          candidato_id: document.getElementById('candidato').value
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        estado.style.color = 'red';
+        estado.textContent = data.error || 'Error al guardar';
+        return;
+      }
+
+      estado.style.color = 'green';
+      estado.textContent = '¡Voto guardado!';
+      document.getElementById('dni').value = '';
+      document.getElementById('nombre').value = '';
+      document.getElementById('apellido').value = '';
+      cargarHistorial();
+    });
+
+    cargarCandidatos();
+    cargarHistorial();
+  </script>
+</body>
+</html>

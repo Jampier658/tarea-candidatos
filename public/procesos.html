@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOLPERU - Trabajadores y Votación</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Registro y Votación de Trabajador</h1>
+      <p>Ingresa los datos del trabajador. Solo los trabajadores registrados pueden emitir su voto.</p>
+
+      <form id="formTrabajadorVoto">
+        <label for="dni">DNI</label>
+        <input
+          type="text"
+          id="dni"
+          placeholder="Ingresa el DNI (8 dígitos)"
+          maxlength="8"
+          pattern="[0-9]{8}"
+          inputmode="numeric"
+          required
+        />
+
+        <label for="nombre">Nombre</label>
+        <input type="text" id="nombre" placeholder="Ingresa el nombre" required />
+
+        <label for="apellido">Apellido</label>
+        <input type="text" id="apellido" placeholder="Ingresa el apellido" required />
+
+        <label for="fecha">Fecha</label>
+        <input type="date" id="fecha" required />
+
+        <h3>Propuestas de los Candidatos</h3>
+        <div id="contenedorCandidatos"></div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;">
+          <button type="button" id="btnRegistrarTrabajador">Registrar Trabajador</button>
+          <button type="submit" id="btnRegistrarVoto">Registrar Voto</button>
+        </div>
+
+        <p id="mensaje" style="font-weight: bold; margin-top: 10px;"></p>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Votos Registrados</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>DNI</th>
+            <th>Nombre</th>
+            <th>Apellido</th>
+            <th>Fecha</th>
+            <th>Candidato Elegido</th>
+          </tr>
+        </thead>
+        <tbody id="tablaVotos"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const form = document.getElementById("formTrabajadorVoto");
+      const btnRegistrar = document.getElementById("btnRegistrarTrabajador");
+      const contenedorCandidatos = document.getElementById("contenedorCandidatos");
+      const tablaVotos = document.getElementById("tablaVotos");
+      const mensaje = document.getElementById("mensaje");
+
+      const inputDni = document.getElementById("dni");
+      const inputNombre = document.getElementById("nombre");
+      const inputApellido = document.getElementById("apellido");
+      const inputFecha = document.getElementById("fecha");
+
+      const hoy = new Date().toISOString().split("T")[0];
+      inputFecha.value = hoy;
+
+      const candidatos = [
+        {
+          nombre: "Candidato 1 - Lista Azul",
+          propuestas: [
+            "Mejorar las condiciones y herramientas de trabajo en el área operativa.",
+            "Capacitaciones constantes en seguridad, SST y soporte técnico."
+          ]
+        },
+        {
+          nombre: "Candidato 2 - Lista Roja",
+          propuestas: [
+            "Optimizar los turnos, logística y recursos del laboratorio y biblioteca.",
+            "Fomentar el reconocimiento y bienestar del personal trabajador."
+          ]
+        }
+      ];
+
+      let trabajadoresRegistrados = JSON.parse(localStorage.getItem("trabajadores_registrados_solperu") || "[]");
+      let votosTrabajadores = JSON.parse(localStorage.getItem("votos_trabajadores_solperu") || "[]");
+
+      contenedorCandidatos.innerHTML = candidatos
+        .map(
+          (c) => `
+          <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #f8fafc;">
+            <label style="font-weight: bold; cursor: pointer; display: block;">
+              <input type="radio" name="candidato" value="${c.nombre}" />
+              ${c.nombre}
+            </label>
+            <ul style="margin: 8px 0 0 22px;">
+              ${c.propuestas.map((p) => `<li>${p}</li>`).join("")}
+            </ul>
+          </div>
+        `
+        )
+        .join("");
+
+      function renderizarTabla() {
+        tablaVotos.innerHTML = votosTrabajadores
+          .map(
+            (v, index) => `
+            <tr>
+              <td>${index + 1}</td>
+              <td>${v.dni}</td>
+              <td>${v.nombre}</td>
+              <td>${v.apellido}</td>
+              <td>${v.fecha}</td>
+              <td>${v.candidatoElegido}</td>
+            </tr>
+          `
+          )
+          .join("");
+      }
+
+      renderizarTabla();
+
+      function obtenerDatosBasicos() {
+        const dni = inputDni.value.trim();
+        const nombre = inputNombre.value.trim();
+        const apellido = inputApellido.value.trim();
+        const fecha = inputFecha.value;
+
+        if (!/^\d{8}$/.test(dni)) {
+          mensaje.style.color = "#dc2626";
+          mensaje.textContent = "El DNI debe tener exactamente 8 dígitos numéricos.";
+          return null;
+        }
+
+        if (!nombre || !apellido || !fecha) {
+          mensaje.style.color = "#dc2626";
+          mensaje.textContent = "Completa DNI, Nombre, Apellido y Fecha.";
+          return null;
+        }
+
+        return { dni, nombre, apellido, fecha };
+      }
+
+      // Registrar trabajador en el padrón
+      btnRegistrar.addEventListener("click", () => {
+        const datos = obtenerDatosBasicos();
+        if (!datos) return;
+
+        const yaExiste = trabajadoresRegistrados.some((t) => t.dni === datos.dni);
+        if (yaExiste) {
+          mensaje.style.color = "#d97706";
+          mensaje.textContent = "Este trabajador ya está registrado con ese DNI.";
+          return;
+        }
+
+        trabajadoresRegistrados.push(datos);
+        localStorage.setItem("trabajadores_registrados_solperu", JSON.stringify(trabajadoresRegistrados));
+
+        mensaje.style.color = "#16a34a";
+        mensaje.textContent = `Trabajador ${datos.nombre} ${datos.apellido} registrado. Ya puede emitir su voto.`;
+      });
+
+      // Emitir voto (solo trabajadores registrados)
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const datos = obtenerDatosBasicos();
+        if (!datos) return;
+
+        const radioSeleccionado = document.querySelector('input[name="candidato"]:checked');
+        if (!radioSeleccionado) {
+          mensaje.style.color = "#dc2626";
+          mensaje.textContent = "Selecciona un candidato antes de registrar el voto.";
+          return;
+        }
+
+        const estaRegistrado = trabajadoresRegistrados.some(
+          (t) =>
+            t.dni === datos.dni &&
+            t.nombre.toLowerCase() === datos.nombre.toLowerCase() &&
+            t.apellido.toLowerCase() === datos.apellido.toLowerCase()
+        );
+
+        if (!estaRegistrado) {
+          mensaje.style.color = "#dc2626";
+          mensaje.textContent = "No puedes votar: el trabajador no está registrado. Haz clic en 'Registrar Trabajador' primero.";
+          return;
+        }
+
+        if (votosTrabajadores.some((v) => v.dni === datos.dni)) {
+          mensaje.style.color = "#d97706";
+          mensaje.textContent = "Este trabajador ya emitió su voto.";
+          return;
+        }
+
+        votosTrabajadores.push({
+          ...datos,
+          candidatoElegido: radioSeleccionado.value
+        });
+
+        localStorage.setItem("votos_trabajadores_solperu", JSON.stringify(votosTrabajadores));
+        renderizarTabla();
+
+        mensaje.style.color = "#16a34a";
+        mensaje.textContent = "Voto registrado correctamente.";
+        form.reset();
+        inputFecha.value = hoy;
+      });
+    });
+  </script>
+</body>
+</html>

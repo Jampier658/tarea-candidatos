@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>SOLPERU - Trabajadores</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #eef2f7; margin: 0; padding: 20px; }
+    .caja { max-width: 780px; margin: auto; background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+    h1, h2 { color: #0b2d4d; margin-top: 0; }
+    label { display: block; margin-top: 10px; font-weight: bold; }
+    input, select { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+    button { margin-top: 15px; background: #0b2d4d; color: white; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    button:hover { background: #16528a; }
+    #estado { margin-top: 10px; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #0b2d4d; color: white; }
+  </style>
+</head>
+<body>
+  <div class="caja">
+    <h1>Trabajadores</h1>
+    <form id="formTrabajador">
+      <label>DNI</label>
+      <input type="text" id="dni" required />
+
+      <label>Nombres</label>
+      <input type="text" id="nombres" required />
+
+      <label>Apellidos</label>
+      <input type="text" id="apellidos" required />
+
+      <label>Cargo</label>
+      <input type="text" id="cargo" value="Trabajador" required />
+
+      <label>Área</label>
+      <input type="text" id="area" value="General" required />
+
+      <label>¿Es candidato?</label>
+      <select id="es_candidato">
+        <option value="0">No</option>
+        <option value="1">Sí</option>
+      </select>
+
+      <button type="submit">Guardar Trabajador</button>
+      <p id="estado"></p>
+    </form>
+  </div>
+
+  <div class="caja">
+    <h2>Lista de Trabajadores</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>DNI</th>
+          <th>Nombre completo</th>
+          <th>Cargo</th>
+          <th>Área</th>
+          <th>Candidato</th>
+        </tr>
+      </thead>
+      <tbody id="tablaTrabajadores"></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function cargarTrabajadores() {
+      const res = await fetch('/api/votacion/trabajadores');
+      if (!res.ok) return;
+      const datos = await res.json();
+      const lista = Array.isArray(datos) ? datos : (datos.trabajadores || []);
+      document.getElementById('tablaTrabajadores').innerHTML = lista
+        .map(t => `
+          <tr>
+            <td>${t.id}</td>
+            <td>${t.dni}</td>
+            <td>${t.nombres} ${t.apellidos}</td>
+            <td>${t.cargo || ''}</td>
+            <td>${t.area || ''}</td>
+            <td>${t.es_candidato ? 'Sí' : 'No'}</td>
+          </tr>
+        `).join('');
+    }
+
+    document.getElementById('formTrabajador').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('estado');
+      msg.textContent = 'Guardando...';
+
+      const res = await fetch('/api/votacion/trabajadores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          dni: document.getElementById('dni').value.trim(),
+          nombres: document.getElementById('nombres').value.trim(),
+          apellidos: document.getElementById('apellidos').value.trim(),
+          cargo: document.getElementById('cargo').value.trim(),
+          area: document.getElementById('area').value.trim(),
+          es_candidato: Number(document.getElementById('es_candidato').value)
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        msg.style.color = 'red';
+        msg.textContent = data.error || 'Error al guardar trabajador';
+        return;
+      }
+
+      msg.style.color = 'green';
+      msg.textContent = '¡Trabajador guardado!';
+      document.getElementById('dni').value = '';
+      document.getElementById('nombres').value = '';
+      document.getElementById('apellidos').value = '';
+      cargarTrabajadores();
+    });
+
+    cargarTrabajadores();
+  </script>
+</body>
+</html>

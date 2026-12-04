@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOLPERU - Votación Estudiantil</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Votación de Candidatos</h1>
+
+    <form id="formVotacion">
+      <label for="nombre">Nombre</label>
+      <input type="text" id="nombre" name="nombre" placeholder="Ingresa tu nombre" required />
+
+      <label for="apellido">Apellido</label>
+      <input type="text" id="apellido" name="apellido" placeholder="Ingresa tu apellido" required />
+
+      <label for="fecha">Fecha</label>
+      <input type="date" id="fecha" name="fecha" required />
+
+      <h2>Candidatos y Propuestas</h2>
+      <div id="listaCandidatos"></div>
+
+      <button type="submit" id="btnVotar">Emitir Voto</button>
+      <p id="mensajeEstado"></p>
+    </form>
+  </main>
+
+  <script src="css/js/sufragios.js"></script>
+</body>
+</html>
